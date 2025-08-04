@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Luciérnagas</title>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: black;
+      font-family: Arial, sans-serif;
+      color: white;
+    }
+
+    canvas {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 0;
+    }
+
+    .center-screen {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      z-index: 2;
+      text-shadow: 0 0 10px #fff;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    button {
+      padding: 12px 24px;
+      font-size: 1.2em;
+      background-color: #ffffff22;
+      border: 2px solid white;
+      color: white;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: background-color 0.3s;
+    }
+
+    button:hover {
+      background-color: #ffffff44;
+    }
+
+    audio {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <!-- Pantalla inicial -->
+  <div id="welcome" class="center-screen">
+    <h1>Bienvenido al bosque de luciérnagas</h1>
+    <button onclick="startExperience()">Entrar</button>
+  </div>
+
+  <!-- Pantalla de cuenta regresiva -->
+  <div id="countdownScreen" class="center-screen hidden">
+    <h1 style="font-size: 4em; margin: 0;">"4 de Agosto"</h1>
+    <h2 style="font-size: 2em; margin: 10px 0 20px 0;">Muy pronto</h2>
+    <div id="countdown" style="font-size: 3em; letter-spacing: 8px;">00:00:00:00</div>
+  </div>
+
+  <!-- Música -->
+  <audio id="bgMusic" loop>
+    <source src="4deagosto.mp3" type="audio/mpeg">
+    Tu navegador no soporta audio HTML5.
+  </audio>
+
+  <script>
+    // Lienzo y luciérnagas
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const fireflies = [];
+
+    class Firefly {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.radius = Math.random() * 2 + 1;
+        this.alpha = 0;
+        this.fade = Math.random() * 0.02 + 0.01;
+        this.speedX = (Math.random() - 0.5) * 0.5;
+        this.speedY = (Math.random() - 0.5) * 0.5;
+      }
+
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        this.alpha += this.fade;
+        if (this.alpha >= 1 || this.alpha <= 0) this.fade = -this.fade;
+        if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+        if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+      }
+
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 150, ${this.alpha})`;
+        ctx.shadowColor = `rgba(255, 255, 150, ${this.alpha})`;
+        ctx.shadowBlur = 10;
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 80; i++) {
+      fireflies.push(new Firefly());
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      fireflies.forEach(firefly => {
+        firefly.update();
+        firefly.draw();
+      });
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    // Botón de entrada
+    function startExperience() {
+      document.getElementById("welcome").classList.add("hidden");
+      document.getElementById("countdownScreen").classList.remove("hidden");
+
+      // Reproducir música
+      const music = document.getElementById("bgMusic");
+      music.play().catch(() => {
+        console.warn("El navegador bloqueó la reproducción automática.");
+      });
+
+      startCountdown();
+    }
+
+    // Cuenta regresiva (1 semana, 2 días, 19 horas, 47 minutos, 36 segundos desde ahora)
+    const countdownElement = document.getElementById("countdown");
+    const countdownTarget = new Date(Date.now() + (
+      (7 * 24 * 60 * 60 + 2 * 24 * 60 * 60 + 19 * 60 * 60 + 47 * 60 + 36
+    ) * 1000));
+
+    function startCountdown() {
+      setInterval(() => {
+        const now = new Date();
+        const diff = countdownTarget - now;
+
+        if (diff <= 0) {
+          countdownElement.textContent = "00:00:00:00";
+          return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        const format = num => String(num).padStart(2, '0');
+
+        countdownElement.textContent =
+          `${format(days)}:${format(hours)}:${format(minutes)}:${format(seconds)}`;
+      }, 1000);
+    }
+  </script>
+</body>
+</html>
